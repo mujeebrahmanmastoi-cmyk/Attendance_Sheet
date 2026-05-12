@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>3D Smart Attendance | IBA Sukkur</title>
+    <link rel="stylesheet" href="https://cloudflare.com">
+    <style>
+        :root { --bg: #e0e5ec; --shadow: #a3b1c6; --light: #ffffff; --primary: #0056b3; }
+        body { background: var(--bg); font-family: 'Poppins', sans-serif; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        
+        .dashboard-3d { 
+            background: var(--bg); width: 950px; padding: 40px; border-radius: 50px;
+            box-shadow: 20px 20px 60px var(--shadow), -20px -20px 60px var(--light);
+            display: grid; grid-template-columns: 1fr 1.2fr; gap: 40px;
+        }
+
+        .header-section { text-align:center; margin-bottom: 20px; }
+        .main-title { color: #333; font-weight: 800; font-size: 1.6rem; margin: 0; }
+        .sub-title { color: var(--primary); font-weight: 600; font-size: 0.95rem; margin: 5px 0; }
+        .dev-title { color: #555; font-weight: 500; font-size: 0.85rem; margin-bottom: 20px; border-bottom: 2px solid var(--shadow); padding-bottom: 10px; }
+
+        .input-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; color: #555; font-size: 0.85rem; }
+        
+        input { 
+            width: 100%; border: none; padding: 18px; border-radius: 18px; 
+            background: var(--bg); font-size: 1rem; outline: none; box-sizing: border-box;
+            box-shadow: inset 6px 6px 12px var(--shadow), inset -6px -6px 12px var(--light);
+            text-transform: capitalize;
+        }
+
+        .timer-track { height: 8px; background: var(--bg); border-radius: 10px; box-shadow: inset 2px 2px 5px var(--shadow); overflow: hidden; margin-top: 10px; }
+        #timerBar { width: 0%; height: 100%; background: #28a745; transition: width 2s linear; }
+
+        .history-pane { 
+            background: var(--bg); padding: 20px; border-radius: 30px; height: 380px; overflow-y: auto;
+            box-shadow: inset 6px 6px 12px var(--shadow), inset -6px -6px 12px var(--light);
+        }
+        .item-card { 
+            background: var(--bg); margin-bottom: 15px; padding: 15px 20px; border-radius: 20px;
+            box-shadow: 6px 6px 12px var(--shadow), -6px -6px 12px var(--light);
+            display: flex; justify-content: space-between; align-items: center;
+            border-left: 8px solid var(--primary); animation: popIn 0.3s ease;
+        }
+        @keyframes popIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="dashboard-3d">
+    <div>
+        <div class="header-section">
+            <i class="fas fa-university fa-3x" style="color: var(--primary); margin-bottom: 10px;"></i>
+            <h1 class="main-title">IBA University SUKKUR</h1>
+            <h2 class="sub-title">TEACHER: SIR ZAKIR ALI KHOSO</h2>
+            <h3 class="dev-title">DEVELOPER: MUJEEB RAHMAN MASTOI</h3>
+        </div>
+
+        <div class="input-group">
+            <label>Student Name (Press Enter to set ID)</label>
+            <input type="text" id="studentName" placeholder="Enter Full Name" onkeydown="handleNameKey(event)">
+        </div>
+
+        <div class="input-group">
+            <label>ID Number (Auto-save in 2s)</label>
+            <input type="number" id="studentID" placeholder="Enter Number ID" oninput="triggerAutoSave()">
+        </div>
+
+        <div id="status" style="font-size: 0.8rem; color: #28a745; font-weight: bold; height: 20px;"></div>
+        <div class="timer-track"><div id="timerBar"></div></div>
+    </div>
+
+    <div>
+        <h3 style="color: #444; margin-top: 0;"><i class="fas fa-history"></i> Attendance History</h3>
+        <div class="history-pane" id="historyLog"></div>
+    </div>
+</div>
+
+<script>
+    let saveTimer;
+
+    // Logic to jump from Name to ID automatically on Enter
+    function handleNameKey(event) {
+        if (event.key === "Enter") {
+            document.getElementById('studentID').focus();
+        }
+    }
+
+    function triggerAutoSave() {
+        const nameInput = document.getElementById('studentName');
+        const idInput = document.getElementById('studentID');
+        const bar = document.getElementById('timerBar');
+        const status = document.getElementById('status');
+
+        clearTimeout(saveTimer);
+        bar.style.transition = "none";
+        bar.style.width = "0%";
+        status.innerText = "";
+
+        if (nameInput.value.trim() !== "" && idInput.value.trim() !== "") {
+            status.innerText = "Auto-saving in 2s...";
+            setTimeout(() => {
+                bar.style.transition = "width 2s linear";
+                bar.style.width = "100%";
+            }, 10);
+
+            saveTimer = setTimeout(() => {
+                commitSave();
+            }, 2000);
+        }
+    }
+
+    function commitSave() {
+        const nameInput = document.getElementById('studentName');
+        const idInput = document.getElementById('studentID');
+        const log = document.getElementById('historyLog');
+        
+        // Proper Title Case Formatting
+        let rawName = nameInput.value.toLowerCase().trim();
+        let formattedName = rawName.split(' ').map(word => 
+            word.charAt(0).toUpperCase() + word.substring(1)
+        ).join(' ');
+
+        let id = idInput.value.trim();
+        const timeStr = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+
+        const entry = document.createElement('div');
+        entry.className = 'item-card';
+        entry.innerHTML = `
+            <div>
+                <strong style="font-size:1.1rem; color:#333;">${formattedName}</strong><br>
+                <span style="color:var(--primary); font-weight:bold;">ID: ${id}</span>
+            </div>
+            <div style="text-align:right;">
+                <i class="fas fa-check-circle" style="color:#28a745;"></i><br>
+                <small style="color:#999;">${timeStr}</small>
+            </div>
+        `;
+
+        log.prepend(entry);
+
+        // Reset and jump back to Name for next entry
+        nameInput.value = "";
+        idInput.value = "";
+        document.getElementById('timerBar').style.width = "0%";
+        document.getElementById('status').innerText = "✅ Record Saved!";
+        nameInput.focus();
+    }
+</script>
+
+</body>
+</html>
